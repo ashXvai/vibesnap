@@ -2092,7 +2092,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div class="loginBrand" aria-label="VibeSnap logo"><svg class="loginCameraLogo" viewBox="0 0 100 100" role="img" aria-label="VibeSnap Neon Core logo"><path d="M50 8 86 29v42L50 92 14 71V29Z" fill="#a78bfa"/><path d="m31 32 19 36 19-36" stroke="#171522" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="loginTitle"><span class="wordVibe">Vibe</span><span class="wordSnap">Snap</span></div><div class="loginSub">Snap. Share. Vibe.</div>
 <label class="loginLabel" for="accountUsername">USERNAME</label><input id="accountUsername" type="text" autocomplete="username" autocapitalize="none" maxlength="24" placeholder="Enter your username">
-<label class="loginLabel" for="accountPassword">PASSWORD</label><div class="passwordField"><input id="accountPassword" type="password" autocomplete="current-password" placeholder="Enter your password"><button class="passwordToggle" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false" title="Show password">Show</button></div>
+<label class="loginLabel" for="accountPassword">PASSWORD</label><div class="passwordField"><input id="accountPassword" type="password" autocomplete="current-password" placeholder="Enter your password"><button class="passwordToggle" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false" title="Show password"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>
 <button class="loginBtn" id="emailLogin">Log In</button>
 <button class="loginBtn signupBtn" id="emailSignup">Create Account</button>
 <div class="loginSub" style="margin-top:12px">Log in or create an account with your username and password.</div>
@@ -2267,7 +2267,7 @@ signupButton.textContent=originalSignupLabel;
 }
 };
 const passwordInput=$("accountPassword"),passwordToggle=$("togglePassword");
-passwordToggle.addEventListener("click",()=>{const show=passwordInput.type==="password";passwordInput.type=show?"text":"password";passwordToggle.setAttribute("aria-label",show?"Hide password":"Show password");passwordToggle.setAttribute("title",show?"Hide password":"Show password");passwordToggle.setAttribute("aria-pressed",String(show));passwordToggle.textContent=show?"Hide":"Show";});
+passwordToggle.addEventListener("click",()=>{const show=passwordInput.type==="password";passwordInput.type=show?"text":"password";passwordToggle.setAttribute("aria-label",show?"Hide password":"Show password");passwordToggle.setAttribute("title",show?"Hide password":"Show password");passwordToggle.setAttribute("aria-pressed",String(show));passwordToggle.innerHTML=show?"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.6 10.6 0 0 0 4-.8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"12\" cy=\"12\" r=\"3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/></svg>";});
 $("accountPassword").addEventListener("keydown",e=>{if(e.key==="Enter")$("emailLogin").click()});
 
 
@@ -6745,8 +6745,8 @@ body:has(#loginScreen:not(.hidden)){
 #loginScreen:not(.hidden) #togglePassword{
   position:absolute!important;right:9px!important;top:50%!important;left:auto!important;bottom:auto!important;
   transform:translateY(-50%)!important;display:flex!important;align-items:center!important;justify-content:center!important;
-  width:62px!important;min-width:62px!important;height:34px!important;min-height:34px!important;
-  padding:0 8px!important;margin:0!important;z-index:9999!important;
+  width:42px!important;min-width:42px!important;height:34px!important;min-height:34px!important;
+  padding:0!important;margin:0!important;z-index:9999!important;
   color:#171020!important;-webkit-text-fill-color:#171020!important;
   background:#ffe34b!important;border:1px solid #fff09a!important;border-radius:9px!important;
   font-size:12px!important;font-weight:900!important;line-height:1!important;letter-spacing:.03em!important;
@@ -6755,7 +6755,8 @@ body:has(#loginScreen:not(.hidden)){
 }
 #loginScreen:not(.hidden) #togglePassword:hover,
 #loginScreen:not(.hidden) #togglePassword:focus-visible{background:#fff078!important;color:#171020!important;-webkit-text-fill-color:#171020!important;outline:2px solid #fff!important;outline-offset:2px;}
-#loginScreen:not(.hidden) .passwordField #accountPassword{padding-right:82px!important;}
+#loginScreen:not(.hidden) #togglePassword svg{display:block!important;width:21px!important;height:21px!important;}
+#loginScreen:not(.hidden) .passwordField #accountPassword{padding-right:58px!important;}
 </style>
 </body>
 </html>
