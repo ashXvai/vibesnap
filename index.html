@@ -2092,7 +2092,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div class="loginBrand" aria-label="VibeSnap logo"><svg class="loginCameraLogo" viewBox="0 0 100 100" role="img" aria-label="VibeSnap Neon Core logo"><path d="M50 8 86 29v42L50 92 14 71V29Z" fill="#a78bfa"/><path d="m31 32 19 36 19-36" stroke="#171522" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="loginTitle"><span class="wordVibe">Vibe</span><span class="wordSnap">Snap</span></div><div class="loginSub">Snap. Share. Vibe.</div>
 <label class="loginLabel" for="accountUsername">USERNAME</label><input id="accountUsername" type="text" autocomplete="username" autocapitalize="none" maxlength="24" placeholder="Enter your username">
-<label class="loginLabel" for="accountPassword">PASSWORD</label><div class="passwordField"><input id="accountPassword" type="password" autocomplete="current-password" placeholder="Enter your password"><button class="passwordToggle" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false" title="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+<label class="loginLabel" for="accountPassword">PASSWORD</label><div class="passwordField"><input id="accountPassword" type="password" autocomplete="current-password" placeholder="Enter your password"><button class="passwordToggle" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false" title="Show password">Show</button></div>
 <button class="loginBtn" id="emailLogin">Log In</button>
 <button class="loginBtn signupBtn" id="emailSignup">Create Account</button>
 <div class="loginSub" style="margin-top:12px">Log in or create an account with your username and password.</div>
@@ -6738,7 +6738,7 @@ body:has(#loginScreen:not(.hidden)){
 @keyframes vsPostLoginPortal{0%{opacity:0;transform:scale(.48) rotate(-18deg)}35%{opacity:1}100%{opacity:0;transform:scale(1.85) rotate(18deg)}}
 @keyframes vsPostLoginText{from{opacity:0;transform:translateY(13px);filter:blur(5px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
 @media(prefers-reduced-motion:reduce){#vsPostLoginTransition{display:none!important}}</style>
-</body>
+\n<style id="vibesnap-password-toggle-visible-label">\n/* Keep the initial Show label visible on the login form. */\n#loginScreen .passwordToggle{color:#5f43e8!important;background:#eeeaff!important;border:1px solid #d9d0ff!important;font-size:12px!important;font-weight:800!important;letter-spacing:.02em!important;line-height:1!important;white-space:nowrap!important;}\n#loginScreen .passwordToggle:hover,#loginScreen .passwordToggle:focus-visible{background:#e2d9ff!important;color:#4c32ca!important;}\n</style>\n</body>
 </html>
 
 
