@@ -2281,14 +2281,8 @@ await authIntroReady;
 $("authLoading").classList.add("hidden");
 if(user){
 vsPrivacyReady=false;vsShowOnlineStatus=true;currentUser=user;$("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");
-try{await createProfile()}catch(e){console.error("VibeSnap profile/encryption setup error:",e);showVibeNotice("Your account signed in, but profile setup could not finish: "+(e.message||e.code||"Unknown error")+". Check your connection and Supabase permissions, then refresh.","error");}
-startPresence();await loadUsers();startFriendListeners();loadVibeBlockedUsers();startVibeUnreadListener();
-// Always land on Camera after authentication. Clear stale conversation state
-// so the previous session cannot leave a different tab selected.
-try{sessionStorage.removeItem("vibesnap-last-conversation");}catch(_){}
-showPage("camera");
-// Play only for an explicit successful login/signup action, never on
-// restored sessions, refreshes, or ordinary app navigation.
+// Start the welcome transition immediately after authentication, before
+// profile loading or camera navigation, so the Camera screen never flashes first.
 const playPostAuthTransition=shouldPlayPostAuthTransition;
 shouldPlayPostAuthTransition=false;
 const postLoginTransition=$("vsPostLoginTransition");
@@ -2299,6 +2293,12 @@ if(playPostAuthTransition&&postLoginTransition&&!window.matchMedia("(prefers-red
   await new Promise(resolve=>setTimeout(resolve,2700));
   postLoginTransition.classList.remove("active");
 }
+try{await createProfile()}catch(e){console.error("VibeSnap profile/encryption setup error:",e);showVibeNotice("Your account signed in, but profile setup could not finish: "+(e.message||e.code||"Unknown error")+". Check your connection and Supabase permissions, then refresh.","error");}
+startPresence();await loadUsers();startFriendListeners();loadVibeBlockedUsers();startVibeUnreadListener();
+// Always land on Camera after authentication. Clear stale conversation state
+// so the previous session cannot leave a different tab selected.
+try{sessionStorage.removeItem("vibesnap-last-conversation");}catch(_){}
+showPage("camera");
 hasInitializedAppSession=true;
 }
 else{stopPresence();stopFriendListeners();incomingFriendRequests=[];outgoingFriendRequests=[];acceptedFriendships=[];vsPrivacyReady=false;vsShowOnlineStatus=true;currentUser=null;localEncryptionPrivateKey=null;$("loginScreen").classList.remove("hidden");$("loginScreen").classList.remove("vs-login-reveal");void $("loginScreen").offsetWidth;$("loginScreen").classList.add("vs-login-reveal");$("app").classList.add("hidden");stopCamera()}
