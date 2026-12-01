@@ -2628,6 +2628,34 @@ setTimeout(()=>{$("editFriendModal").classList.add("hidden");$("editFriendStatus
 finally{button.disabled=false;button.textContent="Save name"}
 };
 $("chatProfileQuick").onclick=()=>showPage("profile");
+const saveDisplayNameButton=$("vsSaveDisplayName");
+saveDisplayNameButton?.addEventListener("click",async()=>{
+ const input=$("vsDisplayNameInput"),status=$("vsProfileStatus"),name=String(input?.value||"").trim();
+ if(!currentUser){if(status)status.textContent="Sign in again before editing your profile.";return}
+ if(!name){if(status)status.textContent="Enter a display name.";input?.focus();return}
+ if(name.length>32){if(status)status.textContent="Display names must be 32 characters or fewer.";input?.focus();return}
+ if(name===String(currentUser.displayName||"").trim()){if(status)status.textContent="Your display name is already up to date.";return}
+ saveDisplayNameButton.disabled=true;
+ const originalLabel=saveDisplayNameButton.textContent;
+ saveDisplayNameButton.textContent="Saving…";
+ if(status)status.textContent="";
+ try{
+  if(typeof currentUser.updateProfile!=="function")throw new Error("Profile editing is unavailable. Please refresh and try again.");
+  await currentUser.updateProfile({displayName:name});
+  currentUser.displayName=name;
+  if($("profileName"))$("profileName").textContent=name;
+  if(input)input.value=name;
+  usersCache=usersCache.map(user=>user.uid===currentUser.uid?{...user,displayName:name}:user);
+  if(status)status.textContent="Display name updated.";
+ }catch(error){
+  console.error("Display name update failed:",error);
+  if(status)status.textContent="Could not update your display name. Check your connection and try again.";
+ }finally{
+  saveDisplayNameButton.disabled=false;
+  saveDisplayNameButton.textContent=originalLabel;
+ }
+});
+
 $("vsChangeAvatar")?.addEventListener("click",()=>$("vsAvatarFile").click());
 $("profileAvatar")?.addEventListener("click",()=>$("vsAvatarFile").click());
 $("profileAvatar")?.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();$("vsAvatarFile").click()}});
