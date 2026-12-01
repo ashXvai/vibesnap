@@ -6740,9 +6740,22 @@ body:has(#loginScreen:not(.hidden)){
 @media(prefers-reduced-motion:reduce){#vsPostLoginTransition{display:none!important}}</style>
 
 <style id="vibesnap-password-toggle-visible-label">
-/* Keep the initial Show label visible on the login form. */
-#loginScreen .passwordToggle{color:#5f43e8!important;background:#eeeaff!important;border:1px solid #d9d0ff!important;font-size:12px!important;font-weight:800!important;letter-spacing:.02em!important;line-height:1!important;white-space:nowrap!important;}
-#loginScreen .passwordToggle:hover,#loginScreen .passwordToggle:focus-visible{background:#e2d9ff!important;color:#4c32ca!important;}
+/* High-contrast, always-visible Show/Hide control on the dark login screen. */
+#loginScreen:not(.hidden) .passwordField{position:relative!important;display:block!important;overflow:visible!important;}
+#loginScreen:not(.hidden) #togglePassword{
+  position:absolute!important;right:9px!important;top:50%!important;left:auto!important;bottom:auto!important;
+  transform:translateY(-50%)!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  width:62px!important;min-width:62px!important;height:34px!important;min-height:34px!important;
+  padding:0 8px!important;margin:0!important;z-index:9999!important;
+  color:#171020!important;-webkit-text-fill-color:#171020!important;
+  background:#ffe34b!important;border:1px solid #fff09a!important;border-radius:9px!important;
+  font-size:12px!important;font-weight:900!important;line-height:1!important;letter-spacing:.03em!important;
+  opacity:1!important;visibility:visible!important;pointer-events:auto!important;cursor:pointer!important;
+  box-shadow:0 2px 12px rgba(255,227,75,.24)!important;
+}
+#loginScreen:not(.hidden) #togglePassword:hover,
+#loginScreen:not(.hidden) #togglePassword:focus-visible{background:#fff078!important;color:#171020!important;-webkit-text-fill-color:#171020!important;outline:2px solid #fff!important;outline-offset:2px;}
+#loginScreen:not(.hidden) .passwordField #accountPassword{padding-right:82px!important;}
 </style>
 </body>
 </html>
