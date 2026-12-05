@@ -2926,7 +2926,16 @@ const meta=document.createElement("div");meta.className="recipientChoiceMeta";me
 info.append(name,meta);label.append(avatar.firstElementChild||avatar,info,check);list.appendChild(label);
 });
 $("recipientPickerModal").classList.remove("hidden");
+updateRecipientSelectionState();
 }
+function updateRecipientSelectionState(){
+const sendButton=$("recipientPickerSend");
+const selected=$("recipientPickerList").querySelectorAll('input[name="mediaRecipient"]:checked').length;
+const hasFriends=!!$("recipientPickerList").querySelector('input[name="mediaRecipient"]');
+sendButton.disabled=!selected||!hasFriends;
+sendButton.textContent=selected?"Send to "+selected+" friend"+(selected===1?"":"s"):"Select friends";
+}
+$("recipientPickerList").addEventListener("change",event=>{if(event.target&&event.target.name==="mediaRecipient")updateRecipientSelectionState()});
 $("sendMediaBtn").onclick=openRecipientPicker;
 function closeRecipientPicker(){$("recipientPickerModal").classList.add("hidden")}
 $("recipientPickerClose").onclick=closeRecipientPicker;
@@ -2963,7 +2972,7 @@ await messageRef.set({senderUid:currentUser.uid,receiverUid:friend.uid,type:curr
 if(sent>0){closeRecipientPicker();closeMediaPreview();if(failures.length)showVibeNotice("Sent to "+sent+" friend(s). Some sends failed:\\n"+failures.join("\\n"));else showVibeNotice("Media sent to "+sent+" friend(s)!")}
 else showVibeNotice("Could not send media. "+failures.join("; "));
 }catch(e){console.error(e);showVibeNotice("Could not send media: "+(e.message||"Unknown error"))}
-finally{sendButton.disabled=false;sendButton.textContent="Send to selected"}
+finally{updateRecipientSelectionState()}
 };
 
 $("galleryBtn").onclick=()=>$("galleryInput").click();
