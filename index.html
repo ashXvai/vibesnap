@@ -2962,6 +2962,10 @@ if(!ids.length)return showVibeNotice("Select at least one friend to send to.");
 const recipients=ids.map(uid=>usersCache.find(user=>user.uid===uid)).filter(Boolean);
 if(!recipients.length)return showVibeNotice("No valid friends selected. Please try again.");
 const sendButton=$("recipientPickerSend");sendButton.disabled=true;sendButton.textContent="Sending…";
+/* Keep stable message IDs for this media item across retry taps. */
+if(!window.vsMediaMessageIdsByBlob)window.vsMediaMessageIdsByBlob=new WeakMap();
+let mediaMessageIds=window.vsMediaMessageIdsByBlob.get(currentMediaBlob);
+if(!mediaMessageIds){mediaMessageIds=new Map();window.vsMediaMessageIdsByBlob.set(currentMediaBlob,mediaMessageIds)}
 let sent=0;const sentNames=[];const failures=[];const failedIds=[];let mediaToSend=currentMediaBlob;
 try{
 if(currentMediaType==="image")mediaToSend=await vsPreparePhotoForUpload(currentMediaBlob);
@@ -2972,7 +2976,9 @@ try{
 const chatId=getChatId(currentUser.uid,friend.uid);await ensureChat(chatId,friend.uid);
 const mimeType=mediaToSend.type||(currentMediaType==="image"?"image/webp":"video/webm");
 const extension=mimeType.includes("mp4")?"mp4":mimeType.includes("quicktime")?"mov":mimeType.includes("webm")?"webm":mimeType.includes("png")?"png":mimeType.includes("webp")?"webp":currentMediaType==="image"?"jpg":"webm";
-const messageRef=db.collection("chats").doc(chatId).collection("messages").doc();
+let messageId=mediaMessageIds.get(friend.uid);
+if(!messageId){messageId=db.collection("chats").doc(chatId).collection("messages").doc().id;mediaMessageIds.set(friend.uid,messageId)}
+const messageRef=db.collection("chats").doc(chatId).collection("messages").doc(messageId);
 const path=`chatMedia/${chatId}/${messageRef.id}.${extension}`;
 const uploadRef=storage.ref().child(path);
 await uploadRef.put(mediaToSend,{contentType:mimeType});
@@ -2981,7 +2987,7 @@ await messageRef.set({senderUid:currentUser.uid,receiverUid:friend.uid,type:curr
 }catch(err){console.error("Could not send media to",friend.uid,err);const code=err.code?(" ["+err.code+"]"):"";failures.push((friend.displayName||"A friend")+": "+(err.message||"send failed")+code);failedIds.push(friend.uid)}
 }
 if(failures.length){const failedSet=new Set(failedIds);$("recipientPickerList").querySelectorAll('input[name="mediaRecipient"]').forEach(input=>{input.checked=failedSet.has(input.value)});updateRecipientSelectionState();showVibeNotice((sent?"Sent to "+sent+" friend(s): "+sentNames.join(", ")+". ":"")+"Failed: "+failures.join("; ")+". Failed recipients are selected; tap Send to retry.","error");}
-else if(sent>0){closeRecipientPicker();closeMediaPreview();showVibeNotice("Media sent to "+sent+" friend(s): "+sentNames.join(", ")+".")}
+else if(sent>0){window.vsMediaMessageIdsByBlob.delete(currentMediaBlob);closeRecipientPicker();closeMediaPreview();showVibeNotice("Media sent to "+sent+" friend(s): "+sentNames.join(", ")+".")}
 }catch(e){console.error(e);showVibeNotice("Could not send media: "+(e.message||"Unknown error"))}
 finally{updateRecipientSelectionState()}
 };
