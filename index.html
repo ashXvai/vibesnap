@@ -2944,7 +2944,9 @@ const sendButton=$("recipientPickerSend");sendButton.disabled=true;sendButton.te
 let sent=0;const failures=[];let mediaToSend=currentMediaBlob;
 try{
 if(currentMediaType==="image")mediaToSend=await vsPreparePhotoForUpload(currentMediaBlob);
-for(const friend of recipients){
+for(let recipientIndex=0;recipientIndex<recipients.length;recipientIndex++){
+const friend=recipients[recipientIndex];
+sendButton.textContent="Sending "+(recipientIndex+1)+" of "+recipients.length+"…";
 try{
 const chatId=getChatId(currentUser.uid,friend.uid);await ensureChat(chatId,friend.uid);
 const mimeType=mediaToSend.type||(currentMediaType==="image"?"image/webp":"video/webm");
