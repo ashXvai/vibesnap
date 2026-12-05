@@ -2932,6 +2932,7 @@ function closeRecipientPicker(){$("recipientPickerModal").classList.add("hidden"
 $("recipientPickerClose").onclick=closeRecipientPicker;
 $("recipientPickerCancel").onclick=closeRecipientPicker;
 $("recipientPickerModal").addEventListener("click",e=>{if(e.target===$("recipientPickerModal"))closeRecipientPicker()});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("recipientPickerModal").classList.contains("hidden"))closeRecipientPicker()});
 $("recipientPickerSend").onclick=async()=>{
 if(!currentMediaBlob)return;
 const MEDIA_UPLOAD_LIMIT=50*1024*1024;
