@@ -2980,7 +2980,8 @@ const mediaUrl=await uploadRef.getDownloadURL();
 await messageRef.set({senderUid:currentUser.uid,receiverUid:friend.uid,type:currentMediaType,text:"",mediaUrl,storagePath:path,mediaContentType:mimeType,mediaSize:mediaToSend.size||0,createdAt:new Date().toISOString()});sent++;sentNames.push(friend.displayName||friend.username||"Friend");
 }catch(err){console.error("Could not send media to",friend.uid,err);const code=err.code?(" ["+err.code+"]"):"";failures.push((friend.displayName||"A friend")+": "+(err.message||"send failed")+code)}
 }
-if(sent>0){closeRecipientPicker();closeMediaPreview();if(failures.length)showVibeNotice("Sent to "+sent+" friend(s): "+sentNames.join(", ")+". Failed: "+failures.join("; ")+". To retry, send the same media again and select only the failed friend(s).","error");else showVibeNotice("Media sent to "+sent+" friend(s): "+sentNames.join(", ")+".")}\nelse showVibeNotice("Could not send media. "+failures.join("; ")+". You can retry by sending the same media again to the affected friend(s).","error");
+if(sent>0){closeRecipientPicker();closeMediaPreview();if(failures.length)showVibeNotice("Sent to "+sent+" friend(s): "+sentNames.join(", ")+". Failed: "+failures.join("; ")+". To retry, send the same media again and select only the failed friend(s).","error");else showVibeNotice("Media sent to "+sent+" friend(s): "+sentNames.join(", ")+".")}
+else showVibeNotice("Could not send media. "+failures.join("; ")+". You can retry by sending the same media again to the affected friend(s).","error");
 }catch(e){console.error(e);showVibeNotice("Could not send media: "+(e.message||"Unknown error"))}
 finally{updateRecipientSelectionState()}
 };
