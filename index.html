@@ -2934,6 +2934,8 @@ $("recipientPickerCancel").onclick=closeRecipientPicker;
 $("recipientPickerModal").addEventListener("click",e=>{if(e.target===$("recipientPickerModal"))closeRecipientPicker()});
 $("recipientPickerSend").onclick=async()=>{
 if(!currentMediaBlob)return;
+const MEDIA_UPLOAD_LIMIT=50*1024*1024;
+if(currentMediaBlob.size>MEDIA_UPLOAD_LIMIT){showVibeNotice("This photo or video is larger than VibeSnap’s 50 MB upload limit. Choose a smaller file or record a shorter video.","error");return;}
 const ids=[...$("recipientPickerList").querySelectorAll('input[name="mediaRecipient"]:checked')].map(input=>input.value);
 if(!ids.length)return showVibeNotice("Select at least one friend to send to.");
 const recipients=ids.map(uid=>usersCache.find(user=>user.uid===uid)).filter(Boolean);
