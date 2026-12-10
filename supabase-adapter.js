@@ -166,6 +166,47 @@ export async function listFriendships() {
   return unwrap(result) || [];
 }
 
+
+export async function saveEncryptedKeyBackup(backup) {
+  const { data: { user } } = unwrap(await supabase.auth.getUser());
+  if (!user) throw new Error("Sign in before saving your encrypted key backup.");
+  if (!backup || backup.format !== "VibeSnap-E2EE-Backup" || backup.version !== 1 || backup.userId !== user.id) {
+    throw new Error("This encrypted backup does not match the signed-in account.");
+  }
+  const result = await supabase.from("e2ee_key_backups").upsert({
+    user_id: user.id,
+    format_version: 1,
+    iterations: backup.iterations,
+    salt: backup.salt,
+    iv: backup.iv,
+    ciphertext: backup.ciphertext,
+    updated_at: new Date().toISOString()
+  }, { onConflict: "user_id" });
+  unwrap(result);
+  return { saved: true, updatedAt: new Date().toISOString() };
+}
+
+export async function getEncryptedKeyBackup() {
+  const { data: { user } } = unwrap(await supabase.auth.getUser());
+  if (!user) throw new Error("Sign in before restoring your encrypted key backup.");
+  const result = await supabase.from("e2ee_key_backups")
+    .select("user_id,format_version,iterations,salt,iv,ciphertext,updated_at")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  const row = unwrap(result);
+  if (!row) return null;
+  return {
+    format: "VibeSnap-E2EE-Backup",
+    version: row.format_version,
+    userId: row.user_id,
+    iterations: row.iterations,
+    salt: row.salt,
+    iv: row.iv,
+    ciphertext: row.ciphertext,
+    createdAt: row.updated_at
+  };
+}
+
 export function onAuthStateChange(callback) {
   return supabase.auth.onAuthStateChange(callback);
 }
@@ -183,6 +224,8 @@ if (typeof window !== "undefined") {
     listFriendRequests,
     decideFriendRequest,
     listFriendships,
+    saveEncryptedKeyBackup,
+    getEncryptedKeyBackup,
     onAuthStateChange
   });
 }
