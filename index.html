@@ -3555,7 +3555,7 @@ $("vsRestoreKeyFile")?.addEventListener("change",async event=>{
   const saved=profile.data().encryptionPublicKey;if(saved.kty!==publicJwk.kty||saved.crv!==publicJwk.crv||saved.x!==publicJwk.x||saved.y!==publicJwk.y)throw new Error("This backup key does not match this account. The existing account key was not changed.");
   const imported=await crypto.subtle.importKey("jwk",privateJwk,{name:"ECDH",namedCurve:"P-256"},false,["deriveBits"]);
   localStorage.setItem("vibesnap-e2ee-private-"+currentUser.uid,JSON.stringify(privateJwk));localEncryptionPrivateKey=imported;
-  status.textContent="Encryption key restored and verified for this account.";
+  try{if(window.VibeSnapSupabase?.saveEncryptedKeyBackup){await window.VibeSnapSupabase.saveEncryptedKeyBackup(backup);status.textContent="Encryption key restored and verified. An encrypted copy was also saved to your VibeSnap account.";}else{status.textContent="Encryption key restored and verified. Refresh later to save an encrypted account copy.";}}catch(syncError){status.textContent="Encryption key restored and verified on this browser, but account backup sync failed: "+(syncError.message||"Try again from Settings.");}
  }catch(error){status.textContent=error.name==="OperationError"?"The passphrase is incorrect or the backup file is damaged.":"Could not restore backup: "+(error.message||"Try again.")}
  finally{event.target.value=""}
 });
