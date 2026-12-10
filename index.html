@@ -6817,6 +6817,41 @@ body:has(#loginScreen:not(.hidden)){
 #loginScreen:not(.hidden) #togglePassword svg{display:block!important;width:21px!important;height:21px!important;}
 #loginScreen:not(.hidden) .passwordField #accountPassword{padding-right:58px!important;}
 </style>
+
+<style id="vibesnap-final-desktop-sidebar-alignment">
+/* Keep the desktop navigation rail and every page content offset on one width. */
+@media (min-width:1024px) {
+  :root { --vs-side:272px !important; }
+  #app > .bottomNav {
+    width:272px !important;
+    max-width:272px !important;
+  }
+  #app #cameraPage {
+    width:calc(100% - 272px) !important;
+    margin-left:272px !important;
+  }
+  #app #chatPage,
+  #app #friendsPage,
+  #app #profilePage,
+  #app #searchPage,
+  #app #settingsPage {
+    width:calc(100% - 272px) !important;
+    margin-left:272px !important;
+  }
+  #app #chatConversation { left:272px !important; }
+}
+@media (min-width:700px) and (max-width:1023px) {
+  #app { width:100% !important; max-width:100% !important; margin:0 auto !important; }
+  #app > .bottomNav { width:100% !important; max-width:100% !important; }
+  #app #cameraPage,
+  #app #chatPage,
+  #app #friendsPage,
+  #app #profilePage,
+  #app #searchPage,
+  #app #settingsPage { width:100% !important; margin-left:0 !important; }
+  #app #chatConversation { left:0 !important; }
+}
+</style>
 </body>
 </html>
 
