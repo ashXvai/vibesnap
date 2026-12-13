@@ -2239,8 +2239,8 @@ return {username,password,email:username+"@users.vibesnap.invalid"};
 }
 $("emailLogin").onclick=async()=>{
 const credentials=readUsernamePassword(false);if(!credentials)return;
-try{shouldPlayPostAuthTransition=true;await auth.signInWithEmailAndPassword(credentials.email,credentials.password)}
-catch(e){shouldPlayPostAuthTransition=false;console.error("VibeSnap username login error:",e);showVibeNotice(e.code==="auth/invalid-credential"||e.code==="auth/wrong-password"||e.code==="auth/user-not-found"?"Username or password is incorrect.":e.message||"Could not log in.")}
+try{pendingVibeSnapLoginPassword=credentials.password;shouldPlayPostAuthTransition=true;await auth.signInWithEmailAndPassword(credentials.email,credentials.password)}
+catch(e){pendingVibeSnapLoginPassword=null;shouldPlayPostAuthTransition=false;console.error("VibeSnap username login error:",e);showVibeNotice(e.code==="auth/invalid-credential"||e.code==="auth/wrong-password"||e.code==="auth/user-not-found"?"Username or password is incorrect.":e.message||"Could not log in.")}
 };
 let signupInProgress=false;
 $("emailSignup").onclick=async()=>{
@@ -2253,12 +2253,13 @@ signupButton.setAttribute("aria-busy","true");
 const originalSignupLabel=signupButton.textContent;
 signupButton.textContent="Creating account…";
 try{
+pendingVibeSnapLoginPassword=credentials.password;
 shouldPlayPostAuthTransition=true;
 const created=await auth.createUserWithEmailAndPassword(credentials.email,credentials.password);
 await created.user.updateProfile({displayName:credentials.username});
 await db.collection("users").doc(created.user.uid).set({uid:created.user.uid,username:credentials.username,displayName:credentials.username,email:"",phone:"",photoURL:"",friendNicknames:{},createdAt:new Date().toISOString()},{merge:true});
 showVibeNotice("Account created successfully. You're now signed in to VibeSnap.","success");
-}catch(e){shouldPlayPostAuthTransition=false;console.error("VibeSnap username signup error:",e);showVibeNotice(e.code==="auth/email-already-in-use"?"That username is already in use. Choose another username.":e.code==="auth/operation-not-allowed"?"Username/password sign-in must be enabled in Supabase Auth.":e.code==="auth/permission-denied"?"VibeSnap could not save your profile. Check your Supabase permissions and connection.":e.message||"Could not create account.","error")}
+}catch(e){pendingVibeSnapLoginPassword=null;shouldPlayPostAuthTransition=false;console.error("VibeSnap username signup error:",e);showVibeNotice(e.code==="auth/email-already-in-use"?"That username is already in use. Choose another username.":e.code==="auth/operation-not-allowed"?"Username/password sign-in must be enabled in Supabase Auth.":e.code==="auth/permission-denied"?"VibeSnap could not save your profile. Check your Supabase permissions and connection.":e.message||"Could not create account.","error")}
 finally{
 signupInProgress=false;
 signupButton.disabled=false;
@@ -2293,7 +2294,7 @@ if(playPostAuthTransition&&postLoginTransition&&!window.matchMedia("(prefers-red
   await new Promise(resolve=>setTimeout(resolve,2700));
   postLoginTransition.classList.remove("active");
 }
-try{await createProfile()}catch(e){console.error("VibeSnap profile/encryption setup error:",e);showVibeNotice("Your account signed in, but profile setup could not finish: "+(e.message||e.code||"Unknown error")+". Check your connection and Supabase permissions, then refresh.","error");}
+try{await createProfile()}catch(e){console.error("VibeSnap profile/encryption setup error:",e);showVibeNotice("Your account signed in, but profile setup could not finish: "+(e.message||e.code||"Unknown error")+". Check your connection and Supabase permissions, then refresh.","error");}finally{pendingVibeSnapLoginPassword=null;const passwordField=$("accountPassword");if(passwordField)passwordField.value="";}
 startPresence();await loadUsers();startFriendListeners();loadVibeBlockedUsers();startVibeUnreadListener();
 // Always land on Camera after authentication. Clear stale conversation state
 // so the previous session cannot leave a different tab selected.
@@ -2345,33 +2346,68 @@ $("profileAvatar").textContent=publicName.charAt(0).toUpperCase();if(currentUser
 }
 
 // Text-message end-to-end encryption (ECDH P-256 + HKDF + AES-GCM).
-// Private keys remain in this browser's local storage; they are not uploaded.
+// The private key stays local; its cloud copy is encrypted using the login password.
 let localEncryptionPrivateKey=null;
+let pendingVibeSnapLoginPassword=null;
 const encoder=new TextEncoder(),decoder=new TextDecoder();
+const VS_AUTO_KEY_BACKUP_PREFIX="VSAP1.";
+const VS_AUTO_KEY_BACKUP_ITERATIONS=310000;
 function bytesToBase64(bytes){let s="";bytes.forEach(b=>s+=String.fromCharCode(b));return btoa(s)}
 function base64ToBytes(s){return Uint8Array.from(atob(s),ch=>ch.charCodeAt(0))}
+async function vsDeriveAutoKeyBackupKey(password,salt,iterations=VS_AUTO_KEY_BACKUP_ITERATIONS){
+ const material=await crypto.subtle.importKey("raw",encoder.encode(password),"PBKDF2",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations,hash:"SHA-256"},material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function vsSaveAutomaticKeyBackup(privateJwk,password){
+ const api=window.VibeSnapSupabase;
+ if(!api?.saveEncryptedKeyBackup)throw new Error("Secure key-backup service is unavailable.");
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const key=await vsDeriveAutoKeyBackupKey(password,salt);
+ const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,encoder.encode(JSON.stringify(privateJwk)));
+ await api.saveEncryptedKeyBackup({format:"VibeSnap-E2EE-Backup",version:1,userId:currentUser.uid,iterations:VS_AUTO_KEY_BACKUP_ITERATIONS,salt:bytesToBase64(salt),iv:bytesToBase64(iv),ciphertext:VS_AUTO_KEY_BACKUP_PREFIX+bytesToBase64(new Uint8Array(encrypted)),createdAt:new Date().toISOString()});
+}
+async function vsRestoreAutomaticKeyBackup(password){
+ const api=window.VibeSnapSupabase;
+ if(!api?.getEncryptedKeyBackup)throw new Error("Secure key-backup service is unavailable.");
+ const backup=await api.getEncryptedKeyBackup();
+ if(!backup||typeof backup.ciphertext!=="string"||!backup.ciphertext.startsWith(VS_AUTO_KEY_BACKUP_PREFIX))return null;
+ if(backup.userId!==currentUser.uid||backup.format!=="VibeSnap-E2EE-Backup"||backup.version!==1)throw new Error("The encrypted account key backup does not match this account.");
+ if(!Number.isInteger(backup.iterations)||backup.iterations<100000||backup.iterations>1000000)throw new Error("The encrypted account key backup has invalid security settings.");
+ const key=await vsDeriveAutoKeyBackupKey(password,base64ToBytes(backup.salt),backup.iterations);
+ const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:base64ToBytes(backup.iv)},key,base64ToBytes(backup.ciphertext.slice(VS_AUTO_KEY_BACKUP_PREFIX.length)));
+ return JSON.parse(decoder.decode(plain));
+}
 async function ensureEncryptionKeys(){
-if(!window.crypto||!crypto.subtle)throw new Error("Secure browser encryption is unavailable.");
-const keyName="vibesnap-e2ee-private-"+currentUser.uid;
-const profileRef=db.collection("users").doc(currentUser.uid),profileSnap=await profileRef.get();
-if(!profileSnap.exists)throw new Error("Your profile is not ready for encryption.");
-const savedPublicKey=profileSnap.data().encryptionPublicKey||null;
-let privateJwk=null;
-try{privateJwk=JSON.parse(localStorage.getItem(keyName)||"null")}catch(_){}
-if(!privateJwk&&savedPublicKey){
-throw new Error("Your saved encryption key is missing from this browser. For your message security, VibeSnap did not create a replacement key. Sign in using the original browser profile where you first used VibeSnap; creating a new key could make older messages unreadable.");
-}
-if(!privateJwk){
-const pair=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},true,["deriveBits"]);
-privateJwk=await crypto.subtle.exportKey("jwk",pair.privateKey);
-localStorage.setItem(keyName,JSON.stringify(privateJwk));
-}
-localEncryptionPrivateKey=await crypto.subtle.importKey("jwk",privateJwk,{name:"ECDH",namedCurve:"P-256"},false,["deriveBits"]);
-const publicJwk=await crypto.subtle.exportKey("jwk",await crypto.subtle.importKey("jwk",{kty:privateJwk.kty,crv:privateJwk.crv,x:privateJwk.x,y:privateJwk.y,ext:true,key_ops:[]},{name:"ECDH",namedCurve:"P-256"},true,[]));
-if(savedPublicKey&&(savedPublicKey.kty!==publicJwk.kty||savedPublicKey.crv!==publicJwk.crv||savedPublicKey.x!==publicJwk.x||savedPublicKey.y!==publicJwk.y)){
-throw new Error("This browser's saved encryption key does not match your VibeSnap account key. VibeSnap kept the account key unchanged to protect older messages. Please use the original browser profile.");
-}
-if(!savedPublicKey)await profileRef.update({encryptionPublicKey:publicJwk});
+ if(!window.crypto||!crypto.subtle)throw new Error("Secure browser encryption is unavailable.");
+ const keyName="vibesnap-e2ee-private-"+currentUser.uid;
+ const profileRef=db.collection("users").doc(currentUser.uid),profileSnap=await profileRef.get();
+ if(!profileSnap.exists)throw new Error("Your profile is not ready for encryption.");
+ const savedPublicKey=profileSnap.data().encryptionPublicKey||null;
+ let privateJwk=null;
+ try{privateJwk=JSON.parse(localStorage.getItem(keyName)||"null")}catch(_){}
+ const loginPassword=pendingVibeSnapLoginPassword;
+ if(!privateJwk&&savedPublicKey&&loginPassword){
+  try{privateJwk=await vsRestoreAutomaticKeyBackup(loginPassword)}catch(error){throw new Error("Your automatic encrypted key backup could not be unlocked. If you recently changed or reset your password, open VibeSnap on the browser that still has your key so it can update the backup. Details: "+(error.message||"Backup decryption failed."))}
+ }
+ if(!privateJwk&&savedPublicKey){
+  throw new Error("Your saved encryption key is missing from this browser, and this account has no password-unlocked cloud copy yet. Sign in on the original browser once to securely create it. VibeSnap did not replace your key, so older messages remain protected.");
+ }
+ if(!privateJwk){
+  const pair=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},true,["deriveBits"]);
+  privateJwk=await crypto.subtle.exportKey("jwk",pair.privateKey);
+ }
+ const imported=await crypto.subtle.importKey("jwk",privateJwk,{name:"ECDH",namedCurve:"P-256"},false,["deriveBits"]);
+ const publicJwk=await crypto.subtle.exportKey("jwk",await crypto.subtle.importKey("jwk",{kty:privateJwk.kty,crv:privateJwk.crv,x:privateJwk.x,y:privateJwk.y,ext:true,key_ops:[]},{name:"ECDH",namedCurve:"P-256"},true,[]));
+ if(savedPublicKey&&(savedPublicKey.kty!==publicJwk.kty||savedPublicKey.crv!==publicJwk.crv||savedPublicKey.x!==publicJwk.x||savedPublicKey.y!==publicJwk.y)){
+  throw new Error("This browser's saved encryption key does not match your VibeSnap account key. VibeSnap kept the account key unchanged to protect older messages. Please use the original browser profile.");
+ }
+ if(!savedPublicKey)await profileRef.update({encryptionPublicKey:publicJwk});
+ localStorage.setItem(keyName,JSON.stringify(privateJwk));
+ localEncryptionPrivateKey=imported;
+ if(loginPassword){
+  try{await vsSaveAutomaticKeyBackup(privateJwk,loginPassword)}
+  catch(error){console.warn("VibeSnap automatic encrypted key backup could not sync:",error);showVibeNotice("Chat encryption is ready on this browser, but the automatic cloud key backup could not sync. Check your connection and sign in again.","error")}
+ }
 }
 async function deriveChatEncryptionKey(otherPublicJwk,chatId){
 if(!localEncryptionPrivateKey)throw new Error("Your encryption key is not loaded. Sign out and sign in again.");
