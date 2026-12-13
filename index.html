@@ -2233,7 +2233,7 @@ const username=$("accountUsername").value.trim().toLowerCase();
 const password=$("accountPassword").value;
 if(!/^[a-z0-9_]{3,20}$/.test(username))return showVibeNotice("Username must be 3–20 characters and use only letters, numbers, or underscores."),null;
 if(!password)return showVibeNotice("Enter your password."),null;
-if(forSignup&&password.length<6)return showVibeNotice("Choose a password with at least 6 characters."),null;
+if(forSignup&&password.length<12)return showVibeNotice("Choose a stronger password with at least 12 characters for secure chat-key recovery."),null;
 // Supabase Auth uses an internal username-based login; users only enter username and password.
 return {username,password,email:username+"@users.vibesnap.invalid"};
 }
@@ -3201,11 +3201,23 @@ $("vsCameraMirror")?.addEventListener("change",e=>{mirrorSelfieOn=e.target.check
 $("vsCameraSoundToggle")?.addEventListener("change",e=>{cameraSoundOn=e.target.checked;saveVibePreferences({cameraSound:cameraSoundOn});if(currentStream)currentStream.getAudioTracks().forEach(t=>t.enabled=cameraSoundOn);$("soundQuick")?.classList.toggle("toolActive",!cameraSoundOn)});
 $("vsChangePassword")?.addEventListener("click",async()=>{
  const field=$("vsNewPassword"),status=$("vsSettingsStatus"),button=$("vsChangePassword"),password=field.value;
- if(password.length<6){status.textContent="Use at least 6 characters for your new password.";return}
+ if(password.length<12){status.textContent="Use at least 12 characters for your new password.";return}
  const client=window.VibeSnapSupabase?.client;
  if(!client){status.textContent="Account security service is unavailable. Please try again later.";return}
+ const privateJwk=localStorage.getItem("vibesnap-e2ee-private-"+currentUser?.uid);
+ if(!privateJwk){status.textContent="Your chat key is not loaded on this browser. Sign in on the browser that has your chat key before changing your password.";return}
  button.disabled=true;button.textContent="Updating…";status.textContent="";
- try{const {error}=await client.auth.updateUser({password});if(error)throw error;field.value="";status.textContent="Password updated successfully."}
+ try{
+  const {error}=await client.auth.updateUser({password});if(error)throw error;
+  try{
+   const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iterations=VS_AUTO_KEY_BACKUP_ITERATIONS;
+   const wrappingKey=await vsDeriveBackupKey(password,salt,iterations);
+   const ciphertext=await crypto.subtle.encrypt({name:"AES-GCM",iv},wrappingKey,new TextEncoder().encode(privateJwk));
+   await window.VibeSnapSupabase.saveEncryptedKeyBackup({format:"VibeSnap-E2EE-Backup",version:1,userId:currentUser.uid,iterations,salt:vsBytesToB64(salt),iv:vsBytesToB64(iv),ciphertext:vsBytesToB64(new Uint8Array(ciphertext)),createdAt:new Date().toISOString()});
+   status.textContent="Password updated. Automatic chat-key recovery is updated too.";
+  }catch(backupError){status.textContent="Password updated, but automatic key-backup sync failed. Keep this browser signed in and try again: "+(backupError.message||"Backup sync unavailable.");}
+  field.value="";
+ }
  catch(error){status.textContent="Password update failed: "+(error.message||"Please try again.")}
  finally{button.disabled=false;button.textContent="Update password"}
 });
