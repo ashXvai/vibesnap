@@ -168,7 +168,7 @@ export async function listFriendships() {
 
 
 export async function saveEncryptedKeyBackup(backup) {
-  const { data: { user } } = unwrap(await supabase.auth.getUser());
+  const { user } = unwrap(await supabase.auth.getUser()) || {};
   if (!user) throw new Error("Sign in before saving your encrypted key backup.");
   if (!backup || backup.format !== "VibeSnap-E2EE-Backup" || backup.version !== 1 || backup.userId !== user.id) {
     throw new Error("This encrypted backup does not match the signed-in account.");
@@ -187,7 +187,7 @@ export async function saveEncryptedKeyBackup(backup) {
 }
 
 export async function getEncryptedKeyBackup() {
-  const { data: { user } } = unwrap(await supabase.auth.getUser());
+  const { user } = unwrap(await supabase.auth.getUser()) || {};
   if (!user) throw new Error("Sign in before restoring your encrypted key backup.");
   const result = await supabase.from("e2ee_key_backups")
     .select("user_id,format_version,iterations,salt,iv,ciphertext,updated_at")
