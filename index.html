@@ -2385,6 +2385,7 @@ throw new Error("This browser's saved encryption key does not match your VibeSna
 if(!savedPublicKey)await profileRef.update({encryptionPublicKey:publicJwk});
 localStorage.setItem(keyName,JSON.stringify(privateJwk));
 if(loginPassword){
+ if(loginPassword.length<12)throw new Error("Your chat key is loaded, but automatic recovery requires a login password with at least 12 characters. Update your password in Settings.");
  const api=window.VibeSnapSupabase;
  if(!api?.saveEncryptedKeyBackup)throw new Error("Automatic encrypted key backup is not available right now.");
  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
